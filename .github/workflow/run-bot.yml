@@ -1,0 +1,37 @@
+name: Run bot (test)
+# Chạy bot THẬT trên GitHub Actions để test. Chỉ chạy tay, tự dừng sau số phút bạn chọn.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Số phút chạy bot (tối đa 330)"
+        default: "30"
+        required: true
+concurrency:
+  group: run-bot
+  cancel-in-progress: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Chạy bot
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          DB_PATH: data/goddess.db
+        run: |
+          m="${{ github.event.inputs.minutes }}"
+          if [ "$m" -gt 330 ]; then m=330; fi
+          timeout --signal=INT "${m}m" python main.py || [ $? -eq 124 ]
+      - name: Lưu database (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goddess-db
+          path: data/goddess.db*
+          if-no-files-found: ignore
