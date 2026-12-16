@@ -5,7 +5,7 @@ on:
     inputs:
       minutes:
         description: "Số phút chạy bot (tối đa 330)"
-        default: "30"
+        default: "330"
         required: true
 concurrency:
   group: run-bot
